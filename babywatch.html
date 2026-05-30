@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>BabyWatch</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.4.7/peerjs.min.js"></script>
+<style>
+:root {
+  --bg: #080c14;
+  --surface: #0f1520;
+  --surface2: #161e2e;
+  --border: rgba(99,179,237,0.12);
+  --accent: #63b3ed;
+  --accent2: #f6ad55;
+  --success: #68d391;
+  --danger: #fc8181;
+  --warn: #f6ad55;
+  --text: #e2e8f0;
+  --muted: #4a5568;
+  --muted2: #718096;
+  --r: 14px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 24px 20px 40px;
+  position: relative;
+  overflow-x: hidden;
+}
+body::before {
+  content: '';
+  position: fixed;
+  top: -200px; left: -200px;
+  width: 500px; height: 500px;
+  background: radial-gradient(circle, rgba(99,179,237,0.06) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.screen { display: none; flex-direction: column; gap: 18px; position: relative; z-index: 1; }
+.screen.active { display: flex; animation: fadeIn 0.3s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+.app-header { display: flex; align-items: center; gap: 14px; padding: 10px 0 6px; }
+.app-logo {
+  width: 48px; height: 48px;
+  background: linear-gradient(135deg, #1a2744, #0f1a2e);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px;
+  box-shadow: 0 0 20px rgba(99,179,237,0.1);
+}
+.app-title h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+.app-title p { font-size: 13px; color: var(--muted2); margin-top: 1px; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 20px;
+}
+
+.mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.mode-btn {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 24px 16px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  color: var(--text);
+  position: relative;
+  overflow: hidden;
+}
+.mode-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(99,179,237,0.05), transparent);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.mode-btn:hover { border-color: var(--accent); transform: translateY(-2px); }
+.mode-btn:hover::after { opacity: 1; }
+.mode-btn:active { transform: scale(0.97); }
+.mode-icon { font-size: 40px; margin-bottom: 12px; display: block; }
+.mode-label { font-size: 16px; font-weight: 600; }
+.mode-desc { font-size: 12px; color: var(--muted2); margin-top: 4px; line-height: 1.4; }
+
+.btn {
+  width: 100%;
+  padding: 15px;
+  border-radius: var(--r);
+  border: none;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn:active { transform: scale(0.98); }
+.btn-primary {
+  background: linear-gradient(135deg, #3182ce, #2b6cb0);
+  color: white;
+  box-shadow: 0 4px 20px rgba(49,130,206,0.3);
+}
+.btn-primary:hover { box-shadow: 0 4px 24px rgba(49,130,206,0.45); transform: translateY(-1px); }
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--accent);
+}
+.btn-ghost:hover { border-color: var(--accent); background: rgba(99,179,237,0.05); }
+.btn-danger {
+  background: rgba(252,129,129,0.1);
+  border: 1px solid rgba(252,129,129,0.3);
+  color: var(--danger);
+}
+.btn-warn {
+  background: rgba(246,173,85,0.1);
+  border: 1px solid rgba(246,173,85,0.3);
+  color: var(--warn);
+}
+.btn-success {
+  background: rgba(104,211,145,0.1);
+  border: 1px solid rgba(104,211,145,0.3);
+  color: var(--success);
+}
+
+.field { display: flex; flex-direction: column; gap: 8px; }
+.field-label {
+  font-size: 12px; font-weight: 600;
+  color: var(--muted2);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+input[type="text"], input[type="password"] {
+  width: 100%;
+  padding: 14px 16px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 16px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99,179,237,0.1); }
+
+.pin-row { display: flex; gap: 12px; justify-content: center; padding: 6px 0; }
+.pin-dot {
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--muted);
+  transition: all 0.2s;
+}
+.pin-dot.filled {
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 0 8px rgba(99,179,237,0.4);
+  transform: scale(1.1);
+}
+
+.room-code-box {
+  background: var(--surface2);
+  border: 1px solid rgba(99,179,237,0.25);
+  border-radius: var(--r);
+  padding: 22px;
+  text-align: center;
+}
+.room-code-label {
+  font-size: 11px; font-weight: 600;
+  color: var(--muted2);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 10px;
+}
+.room-code-value {
+  font-family: 'Space Mono', monospace;
+  font-size: 38px; font-weight: 700;
+  letter-spacing: 10px;
+  color: var(--accent);
+  text-shadow: 0 0 20px rgba(99,179,237,0.3);
+}
+.room-code-sub { font-size: 12px; color: var(--muted2); margin-top: 8px; }
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px; font-weight: 500;
+  padding: 6px 12px;
+  border-radius: 20px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+}
+.dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.dot-green { background: var(--success); box-shadow: 0 0 6px var(--success); animation: blink 2s infinite; }
+.dot-yellow { background: var(--accent2); }
+.dot-red { background: var(--danger); }
+.dot-orange { background: var(--warn); box-shadow: 0 0 6px var(--warn); animation: blink 0.5s infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+.video-wrap {
+  position: relative;
+  border-radius: var(--r);
+  overflow: hidden;
+  background: #000;
+  border: 1px solid var(--border);
+}
+video { width: 100%; display: block; min-height: 200px; background: #000; }
+.video-badge {
+  position: absolute;
+  top: 10px; left: 10px;
+  background: rgba(0,0,0,0.75);
+  backdrop-filter: blur(8px);
+  border-radius: 20px;
+  padding: 5px 10px;
+  font-size: 12px;
+  display: flex; align-items: center; gap: 6px;
+}
+
+.info-row { display: flex; justify-content: space-between; align-items: center; }
+.info-row + .info-row { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+.info-key { font-size: 13px; color: var(--muted2); }
+.info-val { font-size: 13px; font-weight: 600; }
+
+.audio-viz { display: flex; gap: 3px; align-items: flex-end; height: 20px; }
+.audio-bar { width: 4px; border-radius: 2px; background: var(--success); transition: height 0.08s; }
+
+/* SENSITIVITY PILLS */
+.sensitivity-row {
+  display: flex;
+  gap: 8px;
+}
+.sens-pill {
+  flex: 1;
+  padding: 10px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--muted2);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.2s;
+}
+.sens-pill:hover { border-color: var(--accent); color: var(--text); }
+.sens-pill.active {
+  border-color: var(--accent);
+  background: rgba(99,179,237,0.1);
+  color: var(--accent);
+}
+
+/* SOUND METER */
+.sound-meter-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sound-meter-track {
+  height: 6px;
+  background: var(--surface2);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.sound-meter-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--success), var(--warn), var(--danger));
+  transition: width 0.1s;
+}
+.sound-meter-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted2);
+}
+
+/* ALERT BANNER */
+.alert-banner {
+  display: none;
+  background: rgba(246,173,85,0.12);
+  border: 1px solid rgba(246,173,85,0.4);
+  border-radius: var(--r);
+  padding: 14px 16px;
+  align-items: center;
+  gap: 12px;
+  animation: alertPulse 0.6s ease;
+}
+.alert-banner.visible { display: flex; }
+@keyframes alertPulse {
+  0% { transform: scale(0.97); opacity: 0; }
+  50% { transform: scale(1.02); }
+  100% { transform: scale(1); opacity: 1; }
+}
+.alert-icon { font-size: 24px; flex-shrink: 0; }
+.alert-text { flex: 1; }
+.alert-title { font-size: 14px; font-weight: 700; color: var(--warn); }
+.alert-time { font-size: 12px; color: var(--muted2); margin-top: 2px; }
+.alert-dismiss {
+  background: none; border: none;
+  color: var(--muted2); font-size: 18px;
+  cursor: pointer; padding: 4px;
+  flex-shrink: 0;
+}
+
+/* NOTIF PERMISSION CARD */
+.notif-card {
+  background: rgba(104,211,145,0.06);
+  border: 1px solid rgba(104,211,145,0.2);
+  border-radius: var(--r);
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.notif-icon { font-size: 28px; flex-shrink: 0; }
+.notif-body { flex: 1; }
+.notif-title { font-size: 14px; font-weight: 600; }
+.notif-desc { font-size: 12px; color: var(--muted2); margin-top: 3px; }
+.notif-btn {
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(104,211,145,0.4);
+  background: rgba(104,211,145,0.1);
+  color: var(--success);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+.notif-btn:hover { background: rgba(104,211,145,0.15); }
+.notif-btn:disabled { opacity: 0.5; cursor: default; }
+
+/* ALERT COUNT BADGE */
+.alert-count-badge {
+  background: rgba(246,173,85,0.15);
+  border: 1px solid rgba(246,173,85,0.3);
+  border-radius: 20px;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--warn);
+}
+
+.back-link {
+  background: none; border: none;
+  color: var(--muted2);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px; cursor: pointer;
+  padding: 0;
+  display: flex; align-items: center; gap: 6px;
+}
+.back-link:hover { color: var(--text); }
+
+.share-row { display: flex; gap: 10px; }
+.share-row .btn { flex: 1; }
+
+.spinner {
+  width: 14px; height: 14px;
+  border: 2px solid rgba(99,179,237,0.2);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  display: inline-block;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.error-text { color: var(--danger); font-size: 13px; text-align: center; min-height: 20px; }
+.hint-text { font-size: 12px; color: var(--muted); text-align: center; line-height: 1.5; }
+.section-title {
+  font-size: 11px; font-weight: 700;
+  color: var(--muted2);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+}
+.security-row { display: flex; align-items: flex-start; gap: 14px; }
+.security-icon { font-size: 28px; flex-shrink: 0; margin-top: 2px; }
+.security-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+.security-body { font-size: 13px; color: var(--muted2); line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<!-- ===== HOME ===== -->
+<div id="s-home" class="screen active">
+  <div class="app-header">
+    <div class="app-logo">🍼</div>
+    <div class="app-title">
+      <h1>BabyWatch</h1>
+      <p>Monitor de bebé seguro</p>
+    </div>
+  </div>
+  <div class="mode-grid">
+    <button class="mode-btn" onclick="nav('s-cam-setup')">
+      <span class="mode-icon">📷</span>
+      <div class="mode-label">Cámara</div>
+      <div class="mode-desc">Dispositivo en el cuarto del bebé</div>
+    </button>
+    <button class="mode-btn" onclick="nav('s-mon-setup')">
+      <span class="mode-icon">👁</span>
+      <div class="mode-label">Monitor</div>
+      <div class="mode-desc">Tu teléfono para ver y escuchar</div>
+    </button>
+  </div>
+  <div class="card">
+    <div class="security-row">
+      <span class="security-icon">🔐</span>
+      <div>
+        <div class="security-title">Conexión cifrada E2E</div>
+        <div class="security-body">Video y audio protegidos con DTLS-SRTP. Solo dispositivos con tu PIN y código pueden conectarse desde cualquier lugar.</div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="security-row">
+      <span class="security-icon">🔔</span>
+      <div>
+        <div class="security-title">Alertas de sonido</div>
+        <div class="security-body">Te notifica automáticamente cuando detecta sonido en el cuarto. Sensibilidad ajustable para evitar falsas alarmas.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CAMERA SETUP ===== -->
+<div id="s-cam-setup" class="screen">
+  <button class="back-link" onclick="nav('s-home')">← Volver</button>
+  <div>
+    <div class="section-title">Modo cámara</div>
+    <h2 style="font-size:22px;font-weight:700;margin-top:4px;">📷 Configurar cámara</h2>
+    <p style="color:var(--muted2);font-size:14px;margin-top:6px;">Este dispositivo transmitirá video y audio del bebé.</p>
+  </div>
+  <div class="card">
+    <div class="field">
+      <div class="field-label">PIN de seguridad (4 dígitos)</div>
+      <input type="password" id="cam-pin" maxlength="4" placeholder="••••"
+             inputmode="numeric" pattern="[0-9]*"
+             oninput="syncDots('cam-pin','cam-dots')">
+      <div class="pin-row" id="cam-dots">
+        <div class="pin-dot"></div><div class="pin-dot"></div>
+        <div class="pin-dot"></div><div class="pin-dot"></div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="field">
+      <div class="field-label">🎙️ Sensibilidad de alertas de sonido</div>
+      <div class="sensitivity-row">
+        <button class="sens-pill" id="sens-low"  onclick="setSensitivity('low')">🔕 Baja</button>
+        <button class="sens-pill active" id="sens-med"  onclick="setSensitivity('medium')">🔔 Media</button>
+        <button class="sens-pill" id="sens-high" onclick="setSensitivity('high')">🔊 Alta</button>
+      </div>
+      <div style="font-size:12px;color:var(--muted2);" id="sens-desc">Detecta sonidos moderados como llanto o voz alta.</div>
+    </div>
+  </div>
+  <button class="btn btn-primary" onclick="startCamera()">Iniciar cámara 📷</button>
+  <div id="cam-setup-err" class="error-text"></div>
+</div>
+
+<!-- ===== CAMERA ACTIVE ===== -->
+<div id="s-cam-active" class="screen">
+  <div class="info-row">
+    <h2 style="font-size:20px;font-weight:700;">En transmisión</h2>
+    <div class="status-badge"><div class="dot dot-green"></div>En vivo</div>
+  </div>
+  <div class="room-code-box">
+    <div class="room-code-label">🔑 Código de sala</div>
+    <div class="room-code-value" id="cam-room-display">——</div>
+    <div class="room-code-sub">Comparte este código + tu PIN para conectarte</div>
+  </div>
+  <div class="share-row">
+    <button class="btn btn-ghost" onclick="shareCode()">📤 Compartir</button>
+    <button class="btn btn-ghost" onclick="copyCode()">📋 Copiar</button>
+  </div>
+  <div class="card">
+    <div class="info-row">
+      <span class="info-key">Monitores conectados</span>
+      <span class="info-val" id="cam-conn-count" style="color:var(--success);">0</span>
+    </div>
+    <div class="info-row">
+      <span class="info-key">Estado</span>
+      <span class="info-val" id="cam-peer-status">Esperando...</span>
+    </div>
+    <div class="info-row">
+      <span class="info-key">Alertas enviadas</span>
+      <span class="info-val" id="cam-alert-count" style="color:var(--warn);">0</span>
+    </div>
+    <div class="info-row">
+      <span class="info-key">Nivel de sonido</span>
+      <span class="info-val" id="cam-sens-label" style="color:var(--muted2);">—</span>
+    </div>
+    <div style="margin-top:14px;">
+      <div class="sound-meter-wrap">
+        <div class="sound-meter-track">
+          <div class="sound-meter-fill" id="sound-meter-fill"></div>
+        </div>
+        <div class="sound-meter-label">
+          <span>Silencio</span>
+          <span id="sound-level-pct">0%</span>
+          <span>Máximo</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="video-wrap">
+    <video id="cam-preview" autoplay muted playsinline style="transform:scaleX(-1);max-height:240px;object-fit:cover;"></video>
+    <div class="video-badge"><div class="dot dot-green"></div>Preview local</div>
+  </div>
+  <p class="hint-text">💡 Mantén la pantalla activa en este dispositivo para no interrumpir la transmisión.</p>
+  <button class="btn btn-danger" onclick="stopCamera()">⏹ Detener transmisión</button>
+</div>
+
+<!-- ===== MONITOR SETUP ===== -->
+<div id="s-mon-setup" class="screen">
+  <button class="back-link" onclick="nav('s-home')">← Volver</button>
+  <div>
+    <div class="section-title">Modo monitor</div>
+    <h2 style="font-size:22px;font-weight:700;margin-top:4px;">👁 Conectar monitor</h2>
+    <p style="color:var(--muted2);font-size:14px;margin-top:6px;">Ingresa el código de sala y PIN de la cámara.</p>
+  </div>
+
+  <!-- NOTIFICATION PERMISSION -->
+  <div class="notif-card" id="notif-card">
+    <span class="notif-icon">🔔</span>
+    <div class="notif-body">
+      <div class="notif-title">Activar notificaciones</div>
+      <div class="notif-desc">Para recibir alertas cuando el bebé haga sonido.</div>
+    </div>
+    <button class="notif-btn" id="notif-btn" onclick="requestNotifPermission()">Activar</button>
+  </div>
+
+  <div class="card">
+    <div class="field">
+      <div class="field-label">Código de sala</div>
+      <input type="text" id="mon-room" placeholder="ABC123"
+             style="font-family:'Space Mono',monospace;letter-spacing:5px;font-size:22px;text-align:center;text-transform:uppercase;"
+             maxlength="6"
+             oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')">
+    </div>
+  </div>
+  <div class="card">
+    <div class="field">
+      <div class="field-label">PIN de seguridad</div>
+      <input type="password" id="mon-pin" maxlength="4" placeholder="••••"
+             inputmode="numeric" pattern="[0-9]*"
+             oninput="syncDots('mon-pin','mon-dots')">
+      <div class="pin-row" id="mon-dots">
+        <div class="pin-dot"></div><div class="pin-dot"></div>
+        <div class="pin-dot"></div><div class="pin-dot"></div>
+      </div>
+    </div>
+  </div>
+  <button class="btn btn-primary" onclick="connectMonitor()">Conectar 🔗</button>
+  <div id="mon-setup-err" class="error-text"></div>
+</div>
+
+<!-- ===== MONITOR ACTIVE ===== -->
+<div id="s-mon-active" class="screen">
+  <div class="info-row">
+    <h2 style="font-size:20px;font-weight:700;">Monitoreando</h2>
+    <div class="status-badge" id="mon-badge">
+      <div class="dot dot-yellow"></div>Conectando...
+    </div>
+  </div>
+
+  <!-- SOUND ALERT BANNER -->
+  <div class="alert-banner" id="alert-banner">
+    <span class="alert-icon">🔊</span>
+    <div class="alert-text">
+      <div class="alert-title">¡Sonido detectado!</div>
+      <div class="alert-time" id="alert-time-text">Ahora mismo</div>
+    </div>
+    <button class="alert-dismiss" onclick="dismissAlert()">✕</button>
+  </div>
+
+  <div class="video-wrap">
+    <video id="mon-video" autoplay playsinline style="max-height:340px;object-fit:cover;width:100%;"></video>
+    <div class="video-badge" id="mon-video-badge">
+      <div class="spinner"></div><span>Esperando stream...</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="info-row">
+      <span class="info-key">Sala</span>
+      <span class="info-val" id="mon-room-val" style="font-family:'Space Mono',monospace;letter-spacing:3px;color:var(--accent);"></span>
+    </div>
+    <div class="info-row">
+      <span class="info-key">Audio</span>
+      <div class="audio-viz" id="audio-viz">
+        <div class="audio-bar" style="height:4px"></div>
+        <div class="audio-bar" style="height:8px"></div>
+        <div class="audio-bar" style="height:5px"></div>
+        <div class="audio-bar" style="height:12px"></div>
+        <div class="audio-bar" style="height:6px"></div>
+        <div class="audio-bar" style="height:9px"></div>
+        <div class="audio-bar" style="height:4px"></div>
+      </div>
+    </div>
+    <div class="info-row">
+      <span class="info-key">Alertas recibidas</span>
+      <span class="info-val" id="mon-alert-count">
+        <span class="alert-count-badge">0</span>
+      </span>
+    </div>
+    <div class="info-row">
+      <span class="info-key">Cifrado</span>
+      <span class="info-val" style="color:var(--success);">🔐 DTLS-SRTP</span>
+    </div>
+  </div>
+
+  <p class="hint-text">💡 Mantén la app abierta para recibir alertas de sonido en tiempo real.</p>
+  <button class="btn btn-danger" onclick="disconnectMonitor()">⏹ Desconectar</button>
+</div>
+
+<script>
+// =========================================================
+// STATE
+// =========================================================
+let peer = null;
+let localStream = null;
+let roomCode = null;
+let userPin = null;
+let connectedPeers = new Map();   // peerId -> dataConn
+let wakeLock = null;
+let monConn = null;
+let monCall = null;
+
+// Audio viz (monitor)
+let audioCtx = null;
+let audioAnalyser = null;
+let rafId = null;
+
+// Sound detection (camera)
+let sdCtx = null;
+let sdAnalyser = null;
+let sdRaf = null;
+let soundSensitivity = 'medium';
+let lastAlertTime = 0;
+let camAlertCount = 0;
+const ALERT_COOLDOWN = 20000; // 20 sec between alerts
+
+// Monitor alerts
+let monAlertCount = 0;
+
+// Sensitivity thresholds (0-255 avg)
+const THRESHOLDS = { low: 35, medium: 18, high: 8 };
+const SENS_DESCS = {
+  low:    'Solo detecta sonidos muy fuertes como llanto intenso.',
+  medium: 'Detecta sonidos moderados como llanto o voz alta.',
+  high:   'Detecta cualquier sonido, incluso susurros suaves.'
+};
+
+// =========================================================
+// NAVIGATION
+// =========================================================
+function nav(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+// =========================================================
+// UTILS
+// =========================================================
+function syncDots(inputId, dotsId) {
+  const val = document.getElementById(inputId).value;
+  document.querySelectorAll('#' + dotsId + ' .pin-dot').forEach((dot, i) => {
+    dot.classList.toggle('filled', i < val.length);
+  });
+}
+
+function genRoomCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return Array.from({length: 6}, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+}
+
+function setErr(id, msg) { document.getElementById(id).textContent = msg; }
+
+async function acquireWakeLock() {
+  try {
+    if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen');
+  } catch(e) {}
+}
+
+function releaseWakeLock() {
+  if (wakeLock) { wakeLock.release().catch(()=>{}); wakeLock = null; }
+}
+
+function setSensitivity(level) {
+  soundSensitivity = level;
+  document.querySelectorAll('.sens-pill').forEach(p => p.classList.remove('active'));
+  document.getElementById('sens-' + (level === 'medium' ? 'med' : level)).classList.add('active');
+  document.getElementById('sens-desc').textContent = SENS_DESCS[level];
+}
+
+function shareCode() {
+  const text = `🍼 BabyWatch - Monitor de Bebé\n\nCódigo de sala: ${roomCode}\nPIN: ${userPin}\n\nAbre BabyWatch en modo Monitor e ingresa estos datos.`;
+  if (navigator.share) {
+    navigator.share({ title: 'BabyWatch', text });
+  } else { copyCode(); }
+}
+
+function copyCode() {
+  const text = `Sala: ${roomCode} | PIN: ${userPin}`;
+  navigator.clipboard.writeText(text)
+    .then(() => alert('✅ Copiado:\n' + text))
+    .catch(() => alert('Código: ' + roomCode + '\nPIN: ' + userPin));
+}
+
+// =========================================================
+// NOTIFICATIONS
+// =========================================================
+async function requestNotifPermission() {
+  const btn = document.getElementById('notif-btn');
+  if (!('Notification' in window)) {
+    btn.textContent = 'No soportado';
+    btn.disabled = true;
+    return;
+  }
+  const perm = await Notification.requestPermission();
+  if (perm === 'granted') {
+    btn.textContent = '✅ Activadas';
+    btn.disabled = true;
+    document.getElementById('notif-card').style.borderColor = 'rgba(104,211,145,0.4)';
+  } else {
+    btn.textContent = 'Denegadas';
+    btn.disabled = true;
+  }
+}
+
+function sendBrowserNotification(title, body) {
+  if ('Notification' in window && Notification.permission === 'granted') {
+    new Notification(title, {
+      body,
+      icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">🍼</text></svg>',
+      tag: 'babywatch-sound',
+      renotify: true,
+      vibrate: [200, 100, 200]
+    });
+  }
+}
+
+function playAlertBeep() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const times = [0, 0.25, 0.5];
+    times.forEach(t => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.frequency.value = 880;
+      osc.type = 'sine';
+      gain.gain.setValueAtTime(0, ctx.currentTime + t);
+      gain.gain.linearRampToValueAtTime(0.25, ctx.currentTime + t + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.2);
+      osc.start(ctx.currentTime + t);
+      osc.stop(ctx.currentTime + t + 0.25);
+    });
+    setTimeout(() => ctx.close(), 2000);
+  } catch(e) {}
+}
+
+// =========================================================
+// CAMERA — SOUND DETECTION
+// =========================================================
+function startSoundDetection(stream) {
+  try {
+    sdCtx = new (window.AudioContext || window.webkitAudioContext)();
+    sdAnalyser = sdCtx.createAnalyser();
+    sdAnalyser.fftSize = 256;
+    const src = sdCtx.createMediaStreamSource(stream);
+    src.connect(sdAnalyser);
+    const data = new Uint8Array(sdAnalyser.frequencyBinCount);
+    const label = { low:'Baja', medium:'Media', high:'Alta' }[soundSensitivity];
+    document.getElementById('cam-sens-label').textContent = `${label} (umbral: ${THRESHOLDS[soundSensitivity]})`;
+
+    function tick() {
+      sdAnalyser.getByteFrequencyData(data);
+      const avg = data.reduce((a, b) => a + b, 0) / data.length;
+      const pct = Math.min(100, Math.round((avg / 60) * 100));
+      document.getElementById('sound-meter-fill').style.width = pct + '%';
+      document.getElementById('sound-level-pct').textContent = pct + '%';
+
+      const threshold = THRESHOLDS[soundSensitivity];
+      const now = Date.now();
+      if (avg > threshold && now - lastAlertTime > ALERT_COOLDOWN && connectedPeers.size > 0) {
+        lastAlertTime = now;
+        camAlertCount++;
+        document.getElementById('cam-alert-count').textContent = camAlertCount;
+        broadcastSoundAlert(Math.round(pct));
+      }
+      sdRaf = requestAnimationFrame(tick);
+    }
+    tick();
+  } catch(e) {}
+}
+
+function stopSoundDetection() {
+  if (sdRaf) { cancelAnimationFrame(sdRaf); sdRaf = null; }
+  if (sdCtx) { sdCtx.close().catch(()=>{}); sdCtx = null; }
+  sdAnalyser = null;
+}
+
+function broadcastSoundAlert(level) {
+  const msg = { type: 'sound-alert', level, ts: Date.now() };
+  connectedPeers.forEach((conn) => {
+    try { conn.send(msg); } catch(e) {}
+  });
+}
+
+// =========================================================
+// CAMERA MODE
+// =========================================================
+async function startCamera() {
+  const pin = document.getElementById('cam-pin').value;
+  setErr('cam-setup-err', '');
+
+  if (!/^\d{4}$/.test(pin)) {
+    setErr('cam-setup-err', 'El PIN debe ser exactamente 4 dígitos numéricos.');
+    return;
+  }
+
+  try {
+    localStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment', width:{ideal:1280}, height:{ideal:720} },
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+    });
+  } catch(e) {
+    // fallback: try any camera
+    try {
+      localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+    } catch(e2) {
+      setErr('cam-setup-err', '❌ Sin acceso a cámara/micrófono. Verifica los permisos del navegador.');
+      return;
+    }
+  }
+
+  userPin = pin;
+  roomCode = genRoomCode();
+  camAlertCount = 0;
+  const peerId = 'bw2-' + roomCode.toLowerCase();
+
+  peer = new Peer(peerId, { debug: 0 });
+
+  peer.on('open', () => {
+    document.getElementById('cam-preview').srcObject = localStream;
+    document.getElementById('cam-room-display').textContent = roomCode;
+    document.getElementById('cam-peer-status').textContent = '🟢 Listo para recibir';
+    document.getElementById('cam-alert-count').textContent = '0';
+    nav('s-cam-active');
+    acquireWakeLock();
+    listenForMonitors();
+    startSoundDetection(localStream);
+  });
+
+  peer.on('error', (err) => {
+    if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+    if (err.type === 'unavailable-id') {
+      roomCode = genRoomCode();
+      peer.destroy(); peer = null;
+      setTimeout(startCamera, 300);
+    } else {
+      setErr('cam-setup-err', '❌ Error de red: ' + (err.message || err.type));
+    }
+  });
+
+  peer.on('disconnected', () => { try { peer.reconnect(); } catch(e){} });
+}
+
+function listenForMonitors() {
+  peer.on('connection', (dataConn) => {
+    dataConn.on('data', (msg) => {
+      if (msg.type === 'auth') {
+        if (msg.pin === userPin) {
+          dataConn.send({ type: 'auth-ok' });
+          setTimeout(() => {
+            const call = peer.call(dataConn.peer, localStream);
+            connectedPeers.set(dataConn.peer, dataConn);
+            updateCamUI();
+            call.on('close', () => {
+              connectedPeers.delete(dataConn.peer);
+              updateCamUI();
+            });
+          }, 400);
+        } else {
+          dataConn.send({ type: 'auth-fail' });
+          setTimeout(() => dataConn.close(), 300);
+        }
+      }
+    });
+    dataConn.on('close', () => {
+      connectedPeers.delete(dataConn.peer);
+      updateCamUI();
+    });
+  });
+}
+
+function updateCamUI() {
+  document.getElementById('cam-conn-count').textContent = connectedPeers.size;
+  document.getElementById('cam-peer-status').textContent =
+    connectedPeers.size > 0
+      ? `📱 ${connectedPeers.size} monitor(es) activo(s)`
+      : '🟢 Listo para recibir';
+}
+
+function stopCamera() {
+  stopSoundDetection();
+  if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+  if (peer) { peer.destroy(); peer = null; }
+  connectedPeers.clear();
+  releaseWakeLock();
+  document.getElementById('cam-pin').value = '';
+  syncDots('cam-pin', 'cam-dots');
+  nav('s-home');
+}
+
+// =========================================================
+// MONITOR — ALERTS
+// =========================================================
+function showMonitorAlert(level) {
+  monAlertCount++;
+  document.querySelector('#mon-alert-count .alert-count-badge').textContent = monAlertCount;
+
+  const banner = document.getElementById('alert-banner');
+  const now = new Date();
+  const timeStr = now.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  document.getElementById('alert-time-text').textContent = `Detectado a las ${timeStr} · Nivel ${level}%`;
+
+  banner.classList.remove('visible');
+  void banner.offsetWidth; // force reflow for animation restart
+  banner.classList.add('visible');
+
+  playAlertBeep();
+  sendBrowserNotification('🔊 BabyWatch — Sonido detectado', `Nivel de sonido: ${level}% · ${timeStr}`);
+
+  // Auto-dismiss after 8s
+  setTimeout(() => banner.classList.remove('visible'), 8000);
+}
+
+function dismissAlert() {
+  document.getElementById('alert-banner').classList.remove('visible');
+}
+
+// =========================================================
+// MONITOR MODE
+// =========================================================
+async function connectMonitor() {
+  const room = document.getElementById('mon-room').value.trim().toUpperCase();
+  const pin = document.getElementById('mon-pin').value;
+  setErr('mon-setup-err', '');
+
+  if (room.length !== 6) { setErr('mon-setup-err', 'El código de sala debe tener 6 caracteres.'); return; }
+  if (!/^\d{4}$/.test(pin)) { setErr('mon-setup-err', 'El PIN debe ser exactamente 4 dígitos.'); return; }
+
+  const targetId = 'bw2-' + room.toLowerCase();
+  document.getElementById('mon-room-val').textContent = room;
+  monAlertCount = 0;
+  document.querySelector('#mon-alert-count .alert-count-badge').textContent = '0';
+  setBadge('yellow', 'Conectando...');
+  setVideoBadge(false, 'Conectando...');
+  nav('s-mon-active');
+  acquireWakeLock();
+
+  peer = new Peer({ debug: 0 });
+
+  peer.on('open', () => {
+    monConn = peer.connect(targetId, { reliable: true });
+
+    monConn.on('open', () => {
+      setBadge('yellow', 'Autenticando...');
+      monConn.send({ type: 'auth', pin });
+    });
+
+    monConn.on('data', (msg) => {
+      if (msg.type === 'auth-ok') {
+        setBadge('yellow', 'Esperando stream...');
+        setVideoBadge(false, 'Esperando video...');
+      } else if (msg.type === 'auth-fail') {
+        setBadge('red', '❌ PIN incorrecto');
+        setTimeout(() => {
+          cleanupMonitor();
+          nav('s-mon-setup');
+          setErr('mon-setup-err', '❌ PIN incorrecto. Vuelve a intentarlo.');
+        }, 1800);
+      } else if (msg.type === 'sound-alert') {
+        showMonitorAlert(msg.level || 0);
+      }
+    });
+
+    monConn.on('error', () => setBadge('red', 'Error de datos'));
+    monConn.on('close', () => {
+      if (document.getElementById('s-mon-active').classList.contains('active'))
+        setBadge('red', 'Desconectado');
+    });
+  });
+
+  peer.on('call', (call) => {
+    monCall = call;
+    call.answer();
+    call.on('stream', (stream) => {
+      const vid = document.getElementById('mon-video');
+      vid.srcObject = stream;
+      vid.play().catch(() => {});
+      setBadge('green', 'En vivo');
+      setVideoBadge(true, '🔐 Cifrado · En vivo');
+      startAudioViz(stream);
+    });
+    call.on('close', () => {
+      setBadge('red', 'Stream terminado');
+      setVideoBadge(false, 'Stream terminado');
+      stopAudioViz();
+    });
+    call.on('error', () => setBadge('red', 'Error de stream'));
+  });
+
+  peer.on('error', (err) => {
+    if (err.type === 'peer-unavailable') {
+      setBadge('red', '❌ Sala no encontrada');
+      setTimeout(() => {
+        cleanupMonitor();
+        nav('s-mon-setup');
+        setErr('mon-setup-err', '❌ No se encontró la sala. Verifica el código.');
+      }, 2000);
+    } else {
+      setBadge('red', 'Error: ' + (err.message || err.type));
+    }
+  });
+
+  peer.on('disconnected', () => { try { peer.reconnect(); } catch(e){} });
+}
+
+function setBadge(color, text) {
+  const badge = document.getElementById('mon-badge');
+  const cls = color === 'green' ? 'dot-green' : color === 'red' ? 'dot-red' : 'dot-yellow';
+  badge.innerHTML = `<div class="dot ${cls}"></div>${text}`;
+}
+
+function setVideoBadge(live, text) {
+  const b = document.getElementById('mon-video-badge');
+  b.innerHTML = live
+    ? `<div class="dot dot-green"></div><span>${text}</span>`
+    : `<div class="spinner"></div><span>${text}</span>`;
+}
+
+// Monitor audio visualizer
+function startAudioViz(stream) {
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const src = audioCtx.createMediaStreamSource(stream);
+    audioAnalyser = audioCtx.createAnalyser();
+    audioAnalyser.fftSize = 32;
+    src.connect(audioAnalyser);
+    tickAudio();
+  } catch(e) {}
+}
+
+function tickAudio() {
+  const bars = document.querySelectorAll('#audio-viz .audio-bar');
+  if (!audioAnalyser || !bars.length) return;
+  const data = new Uint8Array(audioAnalyser.frequencyBinCount);
+  function frame() {
+    audioAnalyser.getByteFrequencyData(data);
+    bars.forEach((bar, i) => {
+      const v = (data[i] || 0) / 255;
+      bar.style.height = Math.max(3, v * 20) + 'px';
+    });
+    rafId = requestAnimationFrame(frame);
+  }
+  frame();
+}
+
+function stopAudioViz() {
+  if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+  if (audioCtx) { audioCtx.close().catch(()=>{}); audioCtx = null; }
+  audioAnalyser = null;
+}
+
+function cleanupMonitor() {
+  stopAudioViz();
+  if (monCall) { monCall.close(); monCall = null; }
+  if (monConn) { monConn.close(); monConn = null; }
+  if (peer) { peer.destroy(); peer = null; }
+  const vid = document.getElementById('mon-video');
+  if (vid) vid.srcObject = null;
+  releaseWakeLock();
+}
+
+function disconnectMonitor() {
+  cleanupMonitor();
+  document.getElementById('mon-pin').value = '';
+  syncDots('mon-pin', 'mon-dots');
+  nav('s-home');
+}
+
+// Init: check notification permission on load
+window.addEventListener('load', () => {
+  if ('Notification' in window && Notification.permission === 'granted') {
+    const btn = document.getElementById('notif-btn');
+    btn.textContent = '✅ Activadas';
+    btn.disabled = true;
+  }
+});
+</script>
+</body>
+</html>
